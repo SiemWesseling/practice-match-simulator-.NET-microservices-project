@@ -1,0 +1,11 @@
+@MatchApi_HostAddress = http://localhost:5064
+
+GET {{MatchApi_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{MatchApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
