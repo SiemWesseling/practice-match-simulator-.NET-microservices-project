@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MatchApi;
 
-public class MatchDBContext(DBContextOptions<MatchDBContext> Options) : DBContext(Options)
+public class MatchDbContext(DBContextOptions<MatchDbContext> Options) : DBContext(Options)
 {
     public DbSet<Match> Matches => Set<Match>();
 
