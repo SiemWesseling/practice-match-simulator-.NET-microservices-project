@@ -2,11 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MatchApi;
 
-public class MatchDbContext(DBContextOptions<MatchDbContext> Options) : DBContext(Options)
+public class MatchDbContext(DbContextOptions<MatchDbContext> Options) : DbContext(Options)
 {
     public DbSet<Match> Matches => Set<Match>();
 
-    protected override void onModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Match>(entity =>
         {
