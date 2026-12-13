@@ -22,4 +22,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+var matches = app.MapGroup("/Matches");
 
+//Morgen verder met de guide, ben nu echt te moe om verder te werken 
+
+app.Run();
