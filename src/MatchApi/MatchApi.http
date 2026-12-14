@@ -5,7 +5,15 @@ Accept: application/json
 
 ###
 
-GET {{MatchApi_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{MatchApi_HostAddress}}/matches
+Content-Type: application/json
+
+{ "homeTeam": "Ajax", "awayTeam": "PSV" }
 
 ###
+
+GET {{MatchApi_HostAddress}}/health
+
+###
+
+GET {{MatchApi_HostAddress}}/matches

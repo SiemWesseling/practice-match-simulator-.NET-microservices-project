@@ -1,10 +1,18 @@
+using MatchApi;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddDbContext<MatchDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
+
+app.MapHealthChecks("/health");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -14,28 +22,38 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+var matches = app.MapGroup("/Matches");
 
-app.MapGet("/weatherforecast", () =>
+matches.MapPost("/", async (CreateMatchRequest request, MatchDbContext db) => 
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    if (string.IsNullOrWhiteSpace(request.HomeTeam) || string.IsNullOrWhiteSpace(request.AwayTeam)) return Results.BadRequest("Both teams are required.");
+    
+    var home = request.HomeTeam.Trim();
+    var away = request.AwayTeam.Trim();
+    if (home == away) return Results.BadRequest("A team can't play itself.");
+
+    var match = new Match { HomeTeam = home, AwayTeam = away };
+    db.Matches.Add(match);
+    await db.SaveChangesAsync();
+    
+    return Results.Created($"/matches/{match.Id}", match.ToResponse());
+});
+
+matches.MapGet("/{id:guid}", async (Guid id, MatchDbContext db) =>
+{
+    var match = await db.Matches.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
+    return match is null ? Results.NotFound() : Results.Ok(match.ToResponse);
+});
+
+matches.MapGet("/", async (MatchDbContext db) =>
+{
+    var list = await db.Matches
+        .AsNoTracking()
+        .OrderByDescending(m => m.CreatedAt)
+        .Take(50)
+        .ToListAsync();
+
+    return Results.Ok(list.Select(m => m.ToResponse()));
+});
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
